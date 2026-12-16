@@ -1,0 +1,6 @@
+../Drivers/API/Src/API_UART_Bridge.c:19:13:UART_Bridge_ParseByte	9
+../Drivers/API/Src/API_UART_Bridge.c:43:23:API_UART_Bridge_PollCommand	2
+../Drivers/API/Src/API_UART_Bridge.c:56:6:HAL_UART_RxCpltCallback	3
+../Drivers/API/Src/API_UART_Bridge.c:67:6:HAL_UART_ErrorCallback	3
+../Drivers/API/Src/API_UART_Bridge.c:78:19:API_UART_Bridge_Send	2
+../Drivers/API/Src/API_UART_Bridge.c:94:19:API_UART_Bridge_SendBytes	9

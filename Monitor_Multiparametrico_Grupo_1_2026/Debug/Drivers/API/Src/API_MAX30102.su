@@ -1,0 +1,17 @@
+../Drivers/API/Src/API_MAX30102.c:172:13:Sensor_ResetAcquisition	4	static
+../Drivers/API/Src/API_MAX30102.c:190:13:Sensor_CheckFIFO	32	static
+../Drivers/API/Src/API_MAX30102.c:224:13:Sensor_StoreSample	16	static
+../Drivers/API/Src/API_MAX30102.c:285:13:Sensor_Acquire	24	static
+../Drivers/API/Src/API_MAX30102.c:324:13:Sensor_Process	40	static
+../Drivers/API/Src/API_MAX30102.c:411:13:Sensor_CheckTimeout	8	static
+../Drivers/API/Src/API_MAX30102.c:433:13:Sensor_SetLine	16	static
+../Drivers/API/Src/API_MAX30102.c:441:25:Sensor_ClearLines	16	static
+../Drivers/API/Src/API_MAX30102.c:483:25:Sensor_RecoverI2C1	32	static
+../Drivers/API/Src/API_MAX30102.c:511:25:Sensor_Configure	32	static
+../Drivers/API/Src/API_MAX30102.c:551:6:MAX30102_Start	16	static
+../Drivers/API/Src/API_MAX30102.c:582:6:MAX30102_Update	8	static
+../Drivers/API/Src/API_MAX30102.c:591:9:MAX30102_GetBPM	4	static
+../Drivers/API/Src/API_MAX30102.c:596:9:MAX30102_GetSpO2	4	static
+../Drivers/API/Src/API_MAX30102.c:601:6:MAX30102_FingerDetected	4	static
+../Drivers/API/Src/API_MAX30102.c:606:24:MAX30102_GetBPMState	4	static
+../Drivers/API/Src/API_MAX30102.c:611:24:MAX30102_GetSpO2State	4	static

@@ -1,0 +1,606 @@
+/* USER CODE BEGIN Header */
+/**
+  ******************************************************************************
+  * File Name          : freertos.c
+  * Description        : Code for freertos applications
+  ******************************************************************************
+  * @attention
+  *
+  * Copyright (c) 2026 STMicroelectronics.
+  * All rights reserved.
+  *
+  * This software is licensed under terms that can be found in the LICENSE file
+  * in the root directory of this software component.
+  * If no LICENSE file comes with this software, it is provided AS-IS.
+  *
+  ******************************************************************************
+  */
+/* USER CODE END Header */
+
+/* Includes ------------------------------------------------------------------*/
+#include "FreeRTOS.h"
+#include "task.h"
+#include "main.h"
+#include "cmsis_os.h"
+
+/* Private includes ----------------------------------------------------------*/
+/* USER CODE BEGIN Includes */
+
+#include "APP_Types.h"
+#include "API_AD8232.h"
+#include "API_MAX30102.h"
+#include "API_LCD1602.h"
+#include "i2c.h"
+
+/* USER CODE END Includes */
+
+/* Private typedef -----------------------------------------------------------*/
+/* USER CODE BEGIN PTD */
+
+/* USER CODE END PTD */
+
+/* Private define ------------------------------------------------------------*/
+/* USER CODE BEGIN PD */
+
+#define PPG_TASK_PERIOD_MS     2U
+#define ECG_ERROR_DELAY_MS     100U
+#define PPG_SEND_PERIOD_MS     100U
+#define COM_TASK_PERIOD_MS     10U
+#define RTOS_DIAG_PERIOD_MS    1000U
+
+#define RTOS_ERROR_NONE        0U
+#define RTOS_ERROR_STACK       1U
+#define RTOS_ERROR_MALLOC      2U
+#define RTOS_ERROR_QUEUE       3U
+#define RTOS_ERROR_THREAD      4U
+
+#define LCD_ADDR_MIN           0x20U
+#define LCD_ADDR_MAX           0x27U
+
+#define LCD_REFRESH_PERIOD_MS  300U
+#define LCD_RETRY_PERIOD_MS    1000U
+#define LCD_BOOT_MESSAGE_MS    1200U
+
+/* USER CODE END PD */
+
+/* Private macro -------------------------------------------------------------*/
+/* USER CODE BEGIN PM */
+
+/* USER CODE END PM */
+
+/* Private variables ---------------------------------------------------------*/
+/* USER CODE BEGIN Variables */
+
+static volatile bool max30102_initialized = false;
+static volatile bool ad8232_initialized = false;
+
+/* Diagnostico TaskECG */
+
+static volatile uint32_t ecg_blocks_sent = 0;
+static volatile uint32_t ecg_queue_errors = 0;
+static volatile uint32_t ecg_read_errors = 0;
+
+/* Diagnostico TaskPPG */
+
+static volatile uint32_t ppg_data_sent = 0;
+static volatile uint32_t ppg_queue_errors = 0;
+static volatile uint32_t ppg_period_errors = 0;
+
+/* Diagnostico TaskCom */
+
+static volatile uint32_t ecg_blocks_received = 0;
+static volatile uint32_t ppg_data_received = 0;
+static volatile uint32_t ecg_samples_received = 0;
+
+/* Ultimos datos recibidos */
+
+static volatile ECG_Block_t ecg_last_block = {0};
+static volatile PPG_Data_t ppg_last_data = {0};
+
+/* Variables de visualizacion */
+
+static volatile float com_ecg_voltage = 0.0f;
+
+static volatile int32_t com_bpm = 0;
+static volatile int32_t com_spo2 = 0;
+
+static volatile bool com_lead_off = false;
+static volatile bool com_finger_detected = false;
+
+static volatile uint8_t com_bpm_state = 0;
+static volatile uint8_t com_spo2_state = 0;
+
+/* Diagnostico general FreeRTOS */
+
+static volatile uint32_t rtos_error =
+    RTOS_ERROR_NONE;
+
+static volatile uint32_t heap_free_bytes = 0;
+static volatile uint32_t heap_min_free_bytes = 0;
+
+static volatile uint32_t stack_ecg_free_bytes = 0;
+static volatile uint32_t stack_ppg_free_bytes = 0;
+static volatile uint32_t stack_com_free_bytes = 0;
+
+static volatile uint32_t ecg_queue_pending = 0;
+static volatile uint32_t ppg_queue_pending = 0;
+
+static volatile uint32_t rtos_diag_count = 0;
+
+static volatile uintptr_t stack_error_task = 0;
+
+/* Diagnostico TaskLCD */
+static volatile bool lcd_test_ok = false;
+static volatile uint8_t lcd_detected_addr = 0U;
+
+/* USER CODE END Variables */
+/* Definitions for TaskECG */
+osThreadId_t TaskECGHandle;
+const osThreadAttr_t TaskECG_attributes = {
+  .name = "TaskECG",
+  .stack_size = 512 * 4,
+  .priority = (osPriority_t) osPriorityHigh,
+};
+/* Definitions for TaskPPG */
+osThreadId_t TaskPPGHandle;
+const osThreadAttr_t TaskPPG_attributes = {
+  .name = "TaskPPG",
+  .stack_size = 2048 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+/* Definitions for TaskCom */
+osThreadId_t TaskComHandle;
+const osThreadAttr_t TaskCom_attributes = {
+  .name = "TaskCom",
+  .stack_size = 512 * 4,
+  .priority = (osPriority_t) osPriorityBelowNormal,
+};
+/* Definitions for TaskLCD */
+osThreadId_t TaskLCDHandle;
+const osThreadAttr_t TaskLCD_attributes = {
+  .name = "TaskLCD",
+  .stack_size = 256 * 4,
+  .priority = (osPriority_t) osPriorityLow,
+};
+/* Definitions for QueueECG */
+osMessageQueueId_t QueueECGHandle;
+const osMessageQueueAttr_t QueueECG_attributes = {
+  .name = "QueueECG"
+};
+/* Definitions for QueuePPG */
+osMessageQueueId_t QueuePPGHandle;
+const osMessageQueueAttr_t QueuePPG_attributes = {
+  .name = "QueuePPG"
+};
+
+/* Private function prototypes -----------------------------------------------*/
+/* USER CODE BEGIN FunctionPrototypes */
+
+static void RTOS_UpdateDiagnostics(void);
+
+/* USER CODE END FunctionPrototypes */
+
+void StartTaskECG(void *argument);
+void StartTaskPPG(void *argument);
+void StartTaskCom(void *argument);
+void StartTaskLCD(void *argument);
+
+void MX_FREERTOS_Init(void); /* (MISRA C 2004 rule 8.1) */
+
+/* Hook prototypes */
+void vApplicationStackOverflowHook(xTaskHandle xTask, signed char *pcTaskName);
+void vApplicationMallocFailedHook(void);
+
+/* USER CODE BEGIN 4 */
+
+void vApplicationStackOverflowHook(
+    xTaskHandle xTask,
+    signed char *pcTaskName)
+{
+    (void)pcTaskName;
+
+    stack_error_task = (uintptr_t)xTask;
+
+    rtos_error = RTOS_ERROR_STACK;
+
+    Error_Handler();
+}
+
+/* USER CODE END 4 */
+
+/* USER CODE BEGIN 5 */
+
+void vApplicationMallocFailedHook(void)
+{
+    rtos_error = RTOS_ERROR_MALLOC;
+
+    Error_Handler();
+}
+
+/* USER CODE END 5 */
+
+/**
+  * @brief  FreeRTOS initialization
+  * @param  None
+  * @retval None
+  */
+void MX_FREERTOS_Init(void) {
+  /* USER CODE BEGIN Init */
+
+  /* USER CODE END Init */
+
+  /* USER CODE BEGIN RTOS_MUTEX */
+  /* add mutexes, ... */
+  /* USER CODE END RTOS_MUTEX */
+
+  /* USER CODE BEGIN RTOS_SEMAPHORES */
+  /* add semaphores, ... */
+  /* USER CODE END RTOS_SEMAPHORES */
+
+  /* USER CODE BEGIN RTOS_TIMERS */
+  /* start timers, add new ones, ... */
+  /* USER CODE END RTOS_TIMERS */
+
+  /* Create the queue(s) */
+  /* creation of QueueECG */
+  QueueECGHandle = osMessageQueueNew (10, sizeof(ECG_Block_t), &QueueECG_attributes);
+
+  /* creation of QueuePPG */
+  QueuePPGHandle = osMessageQueueNew (5, sizeof(PPG_Data_t), &QueuePPG_attributes);
+
+  /* USER CODE BEGIN RTOS_QUEUES */
+
+  if ((QueueECGHandle == NULL) ||
+      (QueuePPGHandle == NULL))
+  {
+      rtos_error = RTOS_ERROR_QUEUE;
+
+      Error_Handler();
+  }
+
+  /* USER CODE END RTOS_QUEUES */
+
+  /* Create the thread(s) */
+  /* creation of TaskECG */
+  TaskECGHandle = osThreadNew(StartTaskECG, NULL, &TaskECG_attributes);
+
+  /* creation of TaskPPG */
+  TaskPPGHandle = osThreadNew(StartTaskPPG, NULL, &TaskPPG_attributes);
+
+  /* creation of TaskCom */
+  TaskComHandle = osThreadNew(StartTaskCom, NULL, &TaskCom_attributes);
+
+  /* creation of TaskLCD */
+  TaskLCDHandle = osThreadNew(StartTaskLCD, NULL, &TaskLCD_attributes);
+
+  /* USER CODE BEGIN RTOS_THREADS */
+
+  if ((TaskECGHandle == NULL) ||
+      (TaskPPGHandle == NULL) ||
+      (TaskComHandle == NULL) ||
+      (TaskLCDHandle == NULL))
+  {
+      rtos_error = RTOS_ERROR_THREAD;
+      Error_Handler();
+  }
+
+  /* USER CODE END RTOS_THREADS */
+
+  /* USER CODE BEGIN RTOS_EVENTS */
+  /* add events, ... */
+  /* USER CODE END RTOS_EVENTS */
+
+}
+
+/* USER CODE BEGIN Header_StartTaskECG */
+/**
+  * @brief  Function implementing the TaskECG thread.
+  * @param  argument: Not used
+  * @retval None
+  */
+/* USER CODE END Header_StartTaskECG */
+void StartTaskECG(void *argument)
+{
+  /* USER CODE BEGIN StartTaskECG */
+
+    ECG_Block_t ecg_block;
+
+    const uint32_t error_delay_ticks =
+        (ECG_ERROR_DELAY_MS * osKernelGetTickFreq()
+         + 999U) / 1000U;
+
+    ad8232_initialized = AD8232_Start();
+
+    for (;;)
+    {
+        if (ad8232_initialized)
+        {
+            if (AD8232_WaitBlock(&ecg_block))
+            {
+                if (osMessageQueuePut(
+                        QueueECGHandle,
+                        &ecg_block,
+                        0U,
+                        0U) == osOK)
+                {
+                    ecg_blocks_sent++;
+                }
+                else
+                {
+                    ecg_queue_errors++;
+                }
+            }
+            else
+            {
+                ecg_read_errors++;
+
+                osDelay(error_delay_ticks);
+            }
+        }
+        else
+        {
+            osDelay(error_delay_ticks);
+        }
+    }
+
+  /* USER CODE END StartTaskECG */
+}
+
+/* USER CODE BEGIN Header_StartTaskPPG */
+/**
+* @brief Function implementing the TaskPPG thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartTaskPPG */
+void StartTaskPPG(void *argument)
+{
+  /* USER CODE BEGIN StartTaskPPG */
+
+    PPG_Data_t ppg_data = {0};
+
+    max30102_initialized = MAX30102_Start();
+
+    const uint32_t period_ticks =
+        (PPG_TASK_PERIOD_MS * osKernelGetTickFreq()
+         + 999U) / 1000U;
+
+    const uint32_t send_period_ticks =
+        (PPG_SEND_PERIOD_MS * osKernelGetTickFreq()
+         + 999U) / 1000U;
+
+    uint32_t next_tick = osKernelGetTickCount();
+
+    uint32_t last_send_tick = next_tick;
+
+    for (;;)
+    {
+        if (max30102_initialized)
+        {
+            MAX30102_Update();
+        }
+
+        uint32_t current_tick =
+            osKernelGetTickCount();
+
+        /* Envio periodico de resultados */
+
+        if ((current_tick - last_send_tick)
+             >= send_period_ticks)
+        {
+            last_send_tick = current_tick;
+
+            if (max30102_initialized)
+            {
+                ppg_data.bpm =
+                    MAX30102_GetBPM();
+
+                ppg_data.spo2 =
+                    MAX30102_GetSpO2();
+
+                ppg_data.bpm_state =
+                    (uint8_t)MAX30102_GetBPMState();
+
+                ppg_data.spo2_state =
+                    (uint8_t)MAX30102_GetSpO2State();
+
+                ppg_data.finger_detected =
+                    MAX30102_FingerDetected();
+            }
+            else
+            {
+                ppg_data.bpm = 0;
+                ppg_data.spo2 = 0;
+
+                ppg_data.bpm_state =
+                    MAX30102_RESULT_NONE;
+
+                ppg_data.spo2_state =
+                    MAX30102_RESULT_NONE;
+
+                ppg_data.finger_detected = false;
+            }
+
+            ppg_data.timestamp = current_tick;
+
+            if (osMessageQueuePut(
+                    QueuePPGHandle,
+                    &ppg_data,
+                    0U,
+                    0U) == osOK)
+            {
+                ppg_data_sent++;
+            }
+            else
+            {
+                ppg_queue_errors++;
+            }
+        }
+
+        /* Temporizacion de la tarea */
+
+        next_tick += period_ticks;
+
+        if (osDelayUntil(next_tick) != osOK)
+        {
+            ppg_period_errors++;
+
+            osDelay(period_ticks);
+
+            next_tick = osKernelGetTickCount();
+        }
+    }
+
+  /* USER CODE END StartTaskPPG */
+}
+
+/* USER CODE BEGIN Header_StartTaskCom */
+/**
+* @brief Function implementing the TaskCom thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartTaskCom */
+void StartTaskCom(void *argument)
+{
+  /* USER CODE BEGIN StartTaskCom */
+
+    ECG_Block_t ecg_block;
+    PPG_Data_t ppg_data;
+
+    const uint32_t period_ticks =
+        (COM_TASK_PERIOD_MS * osKernelGetTickFreq()
+         + 999U) / 1000U;
+
+    const uint32_t diag_period_ticks =
+        (RTOS_DIAG_PERIOD_MS * osKernelGetTickFreq()
+         + 999U) / 1000U;
+
+    uint32_t last_diag_tick =
+        osKernelGetTickCount();
+
+    for (;;)
+    {
+        /* Recepcion de bloques ECG */
+
+        while (osMessageQueueGet(
+                   QueueECGHandle,
+                   &ecg_block,
+                   NULL,
+                   0U) == osOK)
+        {
+            ecg_last_block = ecg_block;
+
+            ecg_blocks_received++;
+
+            ecg_samples_received +=
+                ECG_BLOCK_SAMPLES;
+
+            com_ecg_voltage =
+                ecg_block.samples[
+                    ECG_BLOCK_SAMPLES - 1U];
+
+            com_lead_off =
+                ecg_block.lead_off;
+        }
+
+        /* Recepcion de resultados PPG */
+
+        while (osMessageQueueGet(
+                   QueuePPGHandle,
+                   &ppg_data,
+                   NULL,
+                   0U) == osOK)
+        {
+            ppg_last_data = ppg_data;
+
+            ppg_data_received++;
+
+            com_bpm = ppg_data.bpm;
+
+            com_spo2 = ppg_data.spo2;
+
+            com_bpm_state =
+                ppg_data.bpm_state;
+
+            com_spo2_state =
+                ppg_data.spo2_state;
+
+            com_finger_detected =
+                ppg_data.finger_detected;
+        }
+
+        /* Diagnostico periodico FreeRTOS */
+
+        uint32_t current_tick =
+            osKernelGetTickCount();
+
+        if ((current_tick - last_diag_tick)
+             >= diag_period_ticks)
+        {
+            last_diag_tick = current_tick;
+
+            RTOS_UpdateDiagnostics();
+        }
+
+        osDelay(period_ticks);
+    }
+
+  /* USER CODE END StartTaskCom */
+}
+
+/* USER CODE BEGIN Header_StartTaskLCD */
+/**
+* @brief Function implementing the TaskLCD thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartTaskLCD */
+void StartTaskLCD(void *argument)
+{
+  /* USER CODE BEGIN StartTaskLCD */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartTaskLCD */
+}
+
+/* Private application code --------------------------------------------------*/
+/* USER CODE BEGIN Application */
+
+static void RTOS_UpdateDiagnostics(void)
+{
+    /* Memoria heap */
+
+    heap_free_bytes =
+        xPortGetFreeHeapSize();
+
+    heap_min_free_bytes =
+        xPortGetMinimumEverFreeHeapSize();
+
+    /* Memoria stack */
+
+    stack_ecg_free_bytes =
+        osThreadGetStackSpace(TaskECGHandle);
+
+    stack_ppg_free_bytes =
+        osThreadGetStackSpace(TaskPPGHandle);
+
+    stack_com_free_bytes =
+        osThreadGetStackSpace(TaskComHandle);
+
+    /* Ocupacion de las colas */
+
+    ecg_queue_pending =
+        osMessageQueueGetCount(QueueECGHandle);
+
+    ppg_queue_pending =
+        osMessageQueueGetCount(QueuePPGHandle);
+
+    rtos_diag_count++;
+}
+
+/* USER CODE END Application */
+

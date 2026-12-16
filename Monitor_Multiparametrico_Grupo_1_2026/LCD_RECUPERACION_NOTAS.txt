@@ -1,0 +1,23 @@
+MONITOR MULTIPARAMETRICO - CORRECCION DE RECUPERACION LCD
+
+Archivos modificados:
+- Core/Src/freertos.c
+- Drivers/API/Src/API_LCD1602.c
+- Drivers/API/Inc/API_LCD1602.h
+
+Cambios:
+1. El driver deja de hacer reintentos HAL_BUSY con HAL_Delay dentro de cada trama.
+2. Al primer error de transmisión, el driver corta la secuencia de escritura actual.
+3. Se agrega LCD_I2C_Recover(): desinicializa I2C2, intenta liberar el bus con hasta 9 pulsos SCL y STOP,
+   reinicializa I2C2/filtros y vuelve a inicializar el HD44780.
+4. TaskLCD reintenta la inicialización si falla al arrancar y recupera el display si falla una actualización.
+5. TaskLCD pasa de prioridad Low a BelowNormal; continúa por debajo de las tareas de adquisición.
+
+Conexiones usadas por la recuperación, tomadas del ioc del proyecto:
+I2C2 SDA = PF0, SCL = PF1. I2C1 del MAX30102 no se modifica.
+
+IMPORTANTE:
+- No se modificó el algoritmo del MAX30102, la adquisición ECG ni el protocolo Bluetooth.
+- El código no pudo compilarse en este entorno porque no está instalado arm-none-eabi-gcc.
+- Abrir el proyecto en STM32CubeIDE, hacer Project > Clean y luego Build.
+- Si el LCD sigue sin recuperarse, revisar físicamente pull-ups SDA/SCL y alimentación del PCF8574.
