@@ -7,18 +7,21 @@
 C_SRCS += \
 ../Drivers/API/Src/API_AD8232.c \
 ../Drivers/API/Src/API_LCD1602.c \
+../Drivers/API/Src/API_LED.c \
 ../Drivers/API/Src/API_MAX30102.c \
 ../Drivers/API/Src/API_UART_Bridge.c 
 
 OBJS += \
 ./Drivers/API/Src/API_AD8232.o \
 ./Drivers/API/Src/API_LCD1602.o \
+./Drivers/API/Src/API_LED.o \
 ./Drivers/API/Src/API_MAX30102.o \
 ./Drivers/API/Src/API_UART_Bridge.o 
 
 C_DEPS += \
 ./Drivers/API/Src/API_AD8232.d \
 ./Drivers/API/Src/API_LCD1602.d \
+./Drivers/API/Src/API_LED.d \
 ./Drivers/API/Src/API_MAX30102.d \
 ./Drivers/API/Src/API_UART_Bridge.d 
 
@@ -30,7 +33,7 @@ Drivers/API/Src/%.o Drivers/API/Src/%.su Drivers/API/Src/%.cyclo: ../Drivers/API
 clean: clean-Drivers-2f-API-2f-Src
 
 clean-Drivers-2f-API-2f-Src:
-	-$(RM) ./Drivers/API/Src/API_AD8232.cyclo ./Drivers/API/Src/API_AD8232.d ./Drivers/API/Src/API_AD8232.o ./Drivers/API/Src/API_AD8232.su ./Drivers/API/Src/API_LCD1602.cyclo ./Drivers/API/Src/API_LCD1602.d ./Drivers/API/Src/API_LCD1602.o ./Drivers/API/Src/API_LCD1602.su ./Drivers/API/Src/API_MAX30102.cyclo ./Drivers/API/Src/API_MAX30102.d ./Drivers/API/Src/API_MAX30102.o ./Drivers/API/Src/API_MAX30102.su ./Drivers/API/Src/API_UART_Bridge.cyclo ./Drivers/API/Src/API_UART_Bridge.d ./Drivers/API/Src/API_UART_Bridge.o ./Drivers/API/Src/API_UART_Bridge.su
+	-$(RM) ./Drivers/API/Src/API_AD8232.cyclo ./Drivers/API/Src/API_AD8232.d ./Drivers/API/Src/API_AD8232.o ./Drivers/API/Src/API_AD8232.su ./Drivers/API/Src/API_LCD1602.cyclo ./Drivers/API/Src/API_LCD1602.d ./Drivers/API/Src/API_LCD1602.o ./Drivers/API/Src/API_LCD1602.su ./Drivers/API/Src/API_LED.cyclo ./Drivers/API/Src/API_LED.d ./Drivers/API/Src/API_LED.o ./Drivers/API/Src/API_LED.su ./Drivers/API/Src/API_MAX30102.cyclo ./Drivers/API/Src/API_MAX30102.d ./Drivers/API/Src/API_MAX30102.o ./Drivers/API/Src/API_MAX30102.su ./Drivers/API/Src/API_UART_Bridge.cyclo ./Drivers/API/Src/API_UART_Bridge.d ./Drivers/API/Src/API_UART_Bridge.o ./Drivers/API/Src/API_UART_Bridge.su
 
 .PHONY: clean-Drivers-2f-API-2f-Src
 

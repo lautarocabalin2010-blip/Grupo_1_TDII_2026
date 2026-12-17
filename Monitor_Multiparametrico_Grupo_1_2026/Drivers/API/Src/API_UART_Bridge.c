@@ -5,9 +5,23 @@
 
 #define UART_TX_BUFFER_SIZE 256U
 #define UART_TX_TIMEOUT_MS  200U
+#define BT_STARTUP_DELAY_MS 1000U
 
 static uint8_t tx_buffer[UART_TX_BUFFER_SIZE];
 static volatile uint8_t tx_busy = 0U;
+
+
+/**
+ * @brief Espera el arranque del modulo Bluetooth
+ *        y transmite el mensaje inicial.
+ * @return Estado de la transmision UART.
+ */
+HAL_StatusTypeDef API_UART_Bridge_Init(void)
+{
+    HAL_Delay(BT_STARTUP_DELAY_MS);
+
+    return API_UART_Bridge_Send("BLUETOOTH CONECTADO\r\n");
+}
 
 /* RX por interrupcion: comandos cortos, sin bloquear TaskCom. */
 static uint8_t rx_byte;

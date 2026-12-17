@@ -52,7 +52,8 @@ Core/Src/freertos.o: ../Core/Src/freertos.c \
  C:/Users/lauta/Desktop/DIGITALES\ II/MONITOR_MULTIPARAMETRICO.zip_expanded/MONITOR_MULTIPARAMETRICO/Drivers/API/Inc/API_MAX30102.h \
  C:/Users/lauta/Desktop/DIGITALES\ II/MONITOR_MULTIPARAMETRICO.zip_expanded/MONITOR_MULTIPARAMETRICO/Drivers/API/Inc/API_LCD1602.h \
  ../Core/Inc/i2c.h ../Core/Inc/main.h \
- C:/Users/lauta/Desktop/DIGITALES\ II/MONITOR_MULTIPARAMETRICO.zip_expanded/MONITOR_MULTIPARAMETRICO/Drivers/API/Inc/API_UART_Bridge.h
+ C:/Users/lauta/Desktop/DIGITALES\ II/MONITOR_MULTIPARAMETRICO.zip_expanded/MONITOR_MULTIPARAMETRICO/Drivers/API/Inc/API_UART_Bridge.h \
+ C:/Users/lauta/Desktop/DIGITALES\ II/MONITOR_MULTIPARAMETRICO.zip_expanded/MONITOR_MULTIPARAMETRICO/Drivers/API/Inc/API_LED.h
 ../Middlewares/Third_Party/FreeRTOS/Source/include/FreeRTOS.h:
 ../Core/Inc/FreeRTOSConfig.h:
 ../Middlewares/Third_Party/FreeRTOS/Source/include/projdefs.h:
@@ -109,3 +110,4 @@ C:/Users/lauta/Desktop/DIGITALES\ II/MONITOR_MULTIPARAMETRICO.zip_expanded/MONIT
 ../Core/Inc/i2c.h:
 ../Core/Inc/main.h:
 C:/Users/lauta/Desktop/DIGITALES\ II/MONITOR_MULTIPARAMETRICO.zip_expanded/MONITOR_MULTIPARAMETRICO/Drivers/API/Inc/API_UART_Bridge.h:
+C:/Users/lauta/Desktop/DIGITALES\ II/MONITOR_MULTIPARAMETRICO.zip_expanded/MONITOR_MULTIPARAMETRICO/Drivers/API/Inc/API_LED.h:

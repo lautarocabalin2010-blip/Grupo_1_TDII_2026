@@ -19,6 +19,7 @@
 "./Core/Startup/startup_stm32f439zitx.o"
 "./Drivers/API/Src/API_AD8232.o"
 "./Drivers/API/Src/API_LCD1602.o"
+"./Drivers/API/Src/API_LED.o"
 "./Drivers/API/Src/API_MAX30102.o"
 "./Drivers/API/Src/API_UART_Bridge.o"
 "./Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.o"

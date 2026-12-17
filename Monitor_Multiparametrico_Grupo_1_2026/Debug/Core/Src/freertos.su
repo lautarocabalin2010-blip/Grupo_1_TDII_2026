@@ -1,10 +1,10 @@
-../Core/Src/freertos.c:230:17:ECG_BLE_CRC16	24	static
-../Core/Src/freertos.c:255:13:ECG_BLE_BuildPacket	40	static
-../Core/Src/freertos.c:306:6:vApplicationStackOverflowHook	16	static
-../Core/Src/freertos.c:327:13:Com_UpdateMode	24	static
-../Core/Src/freertos.c:348:13:Com_ReadECG	352	static
-../Core/Src/freertos.c:389:13:Com_ReadPPG	40	static
-../Core/Src/freertos.c:410:13:Com_UpdateLed	32	static
+../Core/Src/freertos.c:231:17:ECG_BLE_CRC16	24	static
+../Core/Src/freertos.c:256:13:ECG_BLE_BuildPacket	40	static
+../Core/Src/freertos.c:307:6:vApplicationStackOverflowHook	16	static
+../Core/Src/freertos.c:328:13:Com_UpdateMode	24	static
+../Core/Src/freertos.c:349:13:Com_ReadECG	352	static
+../Core/Src/freertos.c:390:13:Com_ReadPPG	40	static
+../Core/Src/freertos.c:411:13:Com_UpdateLed	32	static
 ../Core/Src/freertos.c:420:13:Com_SendText	360	static
 ../Core/Src/freertos.c:473:13:Display_FormatValue	24	static
 ../Core/Src/freertos.c:487:13:Display_FormatLines	56	static

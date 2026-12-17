@@ -19,5 +19,6 @@ typedef enum {
 } UART_Bridge_Command_t;
 
 UART_Bridge_Command_t API_UART_Bridge_PollCommand(void);
+HAL_StatusTypeDef API_UART_Bridge_Init(void);
 
 #endif

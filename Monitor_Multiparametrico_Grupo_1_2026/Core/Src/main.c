@@ -32,6 +32,7 @@
 /* USER CODE BEGIN Includes */
 
 #include "API_UART_Bridge.h"
+#include "API_LED.h"
 
 /* USER CODE END Includes */
 
@@ -42,7 +43,6 @@
 
 /* Private define ------------------------------------------------------------*/
 /* USER CODE BEGIN PD */
-#define BT_STARTUP_DELAY_MS  1000U
 
 /* USER CODE END PD */
 
@@ -111,40 +111,13 @@ int main(void)
 
   /* USER CODE BEGIN 2 */
 
-  /* Configuracion del LED externo - PE4 */
+  LED_Init();
 
-  GPIO_InitTypeDef GPIO_LED = {0};
-
-  __HAL_RCC_GPIOE_CLK_ENABLE();
-
-  HAL_GPIO_WritePin(
-      LED_ALARMA_GPIO_Port,
-      LED_ALARMA_Pin,
-      GPIO_PIN_RESET);
-
-  GPIO_LED.Pin = LED_ALARMA_Pin;
-  GPIO_LED.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_LED.Pull = GPIO_NOPULL;
-  GPIO_LED.Speed = GPIO_SPEED_FREQ_LOW;
-
-  HAL_GPIO_Init(
-      LED_ALARMA_GPIO_Port,
-      &GPIO_LED);
-
-  /* Inicializacion Bluetooth existente */
-
-  /* Dar tiempo al modulo para iniciar antes de enviar el primer texto. */
-  HAL_Delay(BT_STARTUP_DELAY_MS);
-
-  /* Conservar el texto de arranque de V11. Solo se verifica el envio UART. */
-  if (API_UART_Bridge_Send("BLUETOOTH CONECTADO\r\n") != HAL_OK)
+  if (API_UART_Bridge_Init() != HAL_OK)
   {
-      /* Un fallo de telemetria no debe impedir la adquisicion local. */
       bt_startup_tx_errors++;
   }
-
   /* USER CODE END 2 */
-
 
   /* Init scheduler */
   osKernelInitialize();  /* Call init function for freertos objects (in cmsis_os2.c) */

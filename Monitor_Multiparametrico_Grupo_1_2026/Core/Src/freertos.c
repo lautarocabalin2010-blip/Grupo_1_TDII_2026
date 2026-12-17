@@ -34,6 +34,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "API_UART_Bridge.h"
+#include "API_LED.h"
 
 /* USER CODE END Includes */
 
@@ -413,8 +414,7 @@ static void Com_UpdateLed(uint32_t current_tick)
     const bool warning = !ad8232_initialized || (ecg_blocks_received == 0U) || com_lead_off;
     const uint32_t half_period = (osKernelGetTickFreq() + 1U) / 2U;
     const bool on = warning || (((current_tick / half_period) % 2U) == 0U);
-    HAL_GPIO_WritePin(LED_ALARMA_GPIO_Port, LED_ALARMA_Pin,
-                      on ? GPIO_PIN_SET : GPIO_PIN_RESET);
+    LED_Set(on);
 }
 
 static void Com_SendText(void)
